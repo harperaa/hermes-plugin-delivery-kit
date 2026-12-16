@@ -1721,6 +1721,48 @@ function buildPage(ctx) {
   return DeliveryKitPage
 }
 
+// ---------------------------------------------------------------------------
+// Sidebar grouping. The suite's rows sit at the top of the sidebar, a hairline
+// follows the last of them, and the app's own rows come after it. The app has
+// no nav separator a plugin can contribute, so this is one shared stylesheet:
+// every suite plugin asks for it, the first adds it, the last to go removes it.
+// ---------------------------------------------------------------------------
+const SUITE_NAV_STYLE_ID = 'hpd-suite-nav-style'
+const SUITE_NAV_LABELS = ['Dashboard', 'Daily Intel Brief', 'Your Level', 'Roadmap', 'Short Form', 'Long Form', 'Offer Doc', 'Delivery Kit']
+function suiteNavCss() {
+  const core = "[data-slot='global-nav'] [data-slot='rail-core']"
+  const suite = ':is(' + SUITE_NAV_LABELS.map((l) => '[aria-label="' + l + '"]').join(', ') + ')'
+  const row = core + ' > .portal-nav-row' + suite
+  const last = row + ':has(+ .portal-nav-row:not(' + suite + '))'
+  const gap = '(0.5rem - 0.375rem * var(--nav-p, 1))'
+  return [
+    row + ' { order: -1; }',
+    last + ' { margin-block-end: 0.75rem; overflow: visible; }',
+    last + "::after { content: ''; position: absolute; pointer-events: none; block-size: 1px;" +
+      ' inset-block-start: calc(100% + 0.375rem + ' + gap + ' / 2); inset-inline: 50% auto; inline-size: 1.5rem;' +
+      ' transform: translateX(-50%); background-color: var(--portal-stroke-divider, var(--ui-stroke-secondary)); }',
+    "[data-slot='global-nav'][data-collapsed='false'] [data-slot='rail-core'] > .portal-nav-row" + suite +
+      ':has(+ .portal-nav-row:not(' + suite + '))::after { inset-inline: 0.5rem; inline-size: auto; transform: none; }'
+  ].join('\n')
+}
+function useSuiteNavStyle(ctx) {
+  const w = window
+  w.__hpdSuiteNavUsers = (w.__hpdSuiteNavUsers || 0) + 1
+  if (!document.getElementById(SUITE_NAV_STYLE_ID)) {
+    const style = document.createElement('style')
+    style.id = SUITE_NAV_STYLE_ID
+    style.textContent = suiteNavCss()
+    document.head.appendChild(style)
+  }
+  ctx.onDispose(() => {
+    w.__hpdSuiteNavUsers = Math.max(0, (w.__hpdSuiteNavUsers || 1) - 1)
+    if (w.__hpdSuiteNavUsers === 0) {
+      const style = document.getElementById(SUITE_NAV_STYLE_ID)
+      if (style) style.remove()
+    }
+  })
+}
+
 export default {
   id: ID,
   name: 'Delivery Kit',
@@ -1746,5 +1788,6 @@ export default {
     // The suite's pages lead the sidebar in the order the dashboard had them.
     // Every suite plugin contributes the same list, so any one of them is enough.
     ctx.register({ id: 'suite-order', area: SIDEBAR_NAV_PREFS_AREA, order: -50, data: { order: SUITE_NAV_ORDER } })
+    useSuiteNavStyle(ctx)
   }
 }
