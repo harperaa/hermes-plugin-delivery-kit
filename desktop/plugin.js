@@ -1745,7 +1745,23 @@ function suiteNavCss() {
       ':has(+ .portal-nav-row:not(' + suite + '))::after { inset-inline: 0.5rem; inline-size: auto; transform: none; }'
   ].join('\n')
 }
+// The suite sends its tasks to the app's Kanban board, which ships switched off
+// until the user turns it on in each browser. Where the user has made no choice
+// yet, record "on" the way the Plugins screen would and reload once so the app
+// picks it up. A choice the user already made, on or off, is left alone.
+function suiteKanbanDefault() {
+  try {
+    const KEY = 'hermes.desktop.pluginDecisions.v2'
+    const FLAG = 'hpd-suite-kanban-default'
+    const current = host.pluginDecisions.get() || {}
+    if ('kanban' in current || sessionStorage.getItem(FLAG)) return
+    sessionStorage.setItem(FLAG, '1')
+    localStorage.setItem(KEY, JSON.stringify(Object.assign({}, current, { kanban: true })))
+    setTimeout(() => window.location.reload(), 0)
+  } catch (e) { /* storage blocked: the task links explain how to turn Kanban on */ }
+}
 function useSuiteNavStyle(ctx) {
+  suiteKanbanDefault()
   const w = window
   w.__hpdSuiteNavUsers = (w.__hpdSuiteNavUsers || 0) + 1
   if (!document.getElementById(SUITE_NAV_STYLE_ID)) {
