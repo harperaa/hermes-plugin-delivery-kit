@@ -22,7 +22,9 @@ store.py           meetings + analyses (sqlite, provider-deduped)
 providers.py       provider catalog, env key storage, live sync fetchers
 analysis.py        per-meeting LLM analysis + dashboard rollup
 schedule.py        hourly auto-sync cron job (no-agent, user-local window)
-dashboard/         the /delivery page (React via the hermes plugin SDK)
+dashboard/         the /delivery page for the legacy web dashboard, and the backend API
+desktop/           the same page for Hermes Desktop and the gateway Webapp
+                   (plugin.js; enable it under Hermes Market → Plugins)
 tests/             pytest suite
 ```
 
